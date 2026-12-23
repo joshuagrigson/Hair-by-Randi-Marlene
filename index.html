@@ -606,6 +606,24 @@
     .sh-foot .pick:empty{display:none;}
     .sh-foot .btn{flex:1;padding:.95rem 1rem;letter-spacing:.14em;}
   }
+
+  /* ---------- Men's Cut -> wash upgrade pop-up ---------- */
+  .upg-scrim{position:fixed;inset:0;z-index:110;background:rgba(4,2,3,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;}
+  .upg{position:fixed;left:50%;top:50%;z-index:111;width:min(92vw,430px);transform:translate(-50%,-46%) scale(.97);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s,transform .35s var(--ease);
+    padding:2.2rem 1.8rem 1.6rem;text-align:center;border:1px solid rgba(211,178,108,.45);border-radius:6px;
+    background:linear-gradient(180deg,#56111d 0%,#3f0c14 45%,#1d0609 100%);box-shadow:0 30px 70px rgba(0,0,0,.7);}
+  .upg::before{content:"";position:absolute;inset:8px;border:1px solid rgba(211,178,108,.15);border-radius:4px;pointer-events:none;}
+  .upg.show,.upg-scrim.show{opacity:1;visibility:visible;}
+  .upg.show{transform:translate(-50%,-50%);}
+  .upg .v-eye{font-family:var(--display);font-weight:600;font-size:.66rem;letter-spacing:.34em;text-transform:uppercase;color:var(--gold-bright);}
+  .upg h3{font-family:'Pirata One',var(--black-letter);font-weight:400;color:var(--ivory);font-size:clamp(1.4rem,7.6vw,2.3rem);white-space:nowrap;line-height:1.05;margin:.5rem 0 .4rem;}
+  .upg p{color:var(--bone-dim);font-size:1.1rem;line-height:1.45;margin:0 auto 1.3rem;max-width:22rem;}
+  .upg .plus5{font-family:var(--display);font-weight:700;color:#fff3d8;font-size:1.5rem;letter-spacing:.04em;margin-bottom:1.2rem;}
+  .upg .plus5 s{color:var(--muted);font-size:1.05rem;margin-right:.5rem;}
+  .upg .plus5 small{font-size:.9rem;color:var(--gold);}
+  .upg .btn{width:100%;justify-content:center;}
+  .upg .no{display:block;width:100%;margin-top:.8rem;background:none;border:none;color:var(--muted);font-family:var(--display);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:.7rem;min-height:44px;}
+  .upg .no:hover{color:var(--ivory);}
 </style>
 </head>
 <body>
@@ -620,6 +638,17 @@
   <div class="v-dates" id="vacaDates"></div>
   <p id="vacaText"></p>
   <button class="btn" id="vacaGo" type="button">Continue to Booking <span class="arr" aria-hidden="true">&rarr;</span></button>
+</section>
+
+<!-- ============ WASH UPGRADE (shown when Men's Cut is added from the menu) ============ -->
+<div class="upg-scrim" id="upgScrim"></div>
+<section class="upg" id="upg" role="dialog" aria-modal="true" aria-labelledby="upgTitle" aria-hidden="true">
+  <div class="v-eye">Add a wash?</div>
+  <h3 id="upgTitle">Make it a Cut &amp; Wash</h3>
+  <p>Fresh shampoo and rinse after your cut. It's the way most guys like it.</p>
+  <div class="plus5">$35</div>
+  <button type="button" class="btn" id="upgYes">Yes, add the wash</button>
+  <button type="button" class="no" id="upgNo">No thanks, just the cut</button>
 </section>
 
 <!-- ============ NAV ============ -->
@@ -990,6 +1019,9 @@
       // booked as a plain Men's Cut (fallback) with a note so Randi adds the wash at checkout.
       {name:"Men’s Cut + Wash", vid:"DCUL4QHIPO342BZPY5LQOY2C", ver:1794100951015, price:35, min:30, note:"",
        fallback:"G2QP42F66C4QYTKUNJEXYUZK", fallbackNote:"Men's Cut + Wash ($35): ADD WASH at checkout"},
+      // "The Deluxe" bundle ($40, 40 min): its own Square service.
+      {name:"The Deluxe", vid:"DELUXE_VID_PENDING", ver:0, price:40, min:40, bundle:true,
+       note:"Cut, wash, steamed towel, straight-razor finish & exfoliating scalp massage"},
       {name:"Kids Cut",        vid:"DR4OB6VNNJ5DXCEBPRCZRJM2", ver:1754188296673, price:25, min:30, note:"12 & under"},
       {name:"Senior Men 65+",  vid:"ZKYAJPC6WMGOW4CXU4BBAAUF", ver:1779490699593, price:20, min:30, note:""},
       {name:"Clean Up",        vid:"GCUHVVI6OJJYQUYFGK3T262G", ver:1779492057474, price:10, min:5,  note:"Outline only, no full cut"}
@@ -1030,6 +1062,7 @@
     "Beard Line Up"     : ["Express Facial", "Nose Hair Removal"],
     "Men's Cut"         : ["Beard Line Up", "Full Beard Detail", "Express Facial", "Nose Hair Removal"],
     "Men's Cut + Wash"  : ["Beard Line Up", "Full Beard Detail", "Express Facial", "Nose Hair Removal"],
+    "The Deluxe"        : ["Beard Line Up", "Full Beard Detail", "Express Facial", "Nose Hair Removal"],
     "Nose Hair Removal" : ["Ear Hair Removal"],
     "Ear Hair Removal"  : ["Nose Hair Removal"]
   };
@@ -1071,7 +1104,7 @@
       row.className = 'item';
       row.innerHTML =
         '<div class="it-main">' +
-          '<div class="it-top"><h4>'+esc(s.name)+(s.signature?' <span class="sig-tag">Signature</span>':'')+'</h4><span class="leader" aria-hidden="true"></span><span class="price">$'+s.price+'</span></div>' +
+          '<div class="it-top"><h4>'+esc(s.name)+(s.signature?' <span class="sig-tag">Signature</span>':'')+(s.bundle?' <span class="sig-tag">Bundle</span>':'')+'</h4><span class="leader" aria-hidden="true"></span><span class="price">$'+s.price+'</span></div>' +
           '<div class="it-meta"><span class="dur">'+fmtDur(s.min)+'</span>'+(s.note?esc(s.note):'')+'</div>' +
         '</div>' +
         '<div class="it-ctl">' +
@@ -1080,14 +1113,35 @@
             '<button type="button" class="minus" aria-label="One fewer">&minus;</button><span class="n" aria-live="polite">1</span>' +
             '<button type="button" class="plus" aria-label="One more">+</button></div>' +
         '</div>';
-      row.querySelector('.add').onclick = () => { setQty(s, 1); row.querySelector('.qty .plus').focus({preventScroll:true}); };
+      row.querySelector('.add').onclick = () => { setQty(s, 1); row.querySelector('.qty .plus').focus({preventScroll:true}); offerWash(s); };
       row.querySelector('.minus').onclick = () => { const q = (cart[s.vid]||{qty:1}).qty - 1; setQty(s, q); if(q<=0) row.querySelector('.add').focus({preventScroll:true}); };
       row.querySelector('.plus').onclick  = () => setQty(s, (cart[s.vid]||{qty:0}).qty + 1);
       // the whole row is a tap target on a phone — tapping it adds the service once
-      row.addEventListener('click', e => { if(!e.target.closest('button') && !cart[s.vid]) setQty(s, 1); });
+      row.addEventListener('click', e => { if(!e.target.closest('button') && !cart[s.vid]){ setQty(s, 1); offerWash(s); } });
       rowByVid[s.vid] = row;
       el.appendChild(row);
     });
+  }
+  /* ----- Men's Cut -> offer the $5 wash upgrade (swaps to Square's Men's Cut + Wash) ----- */
+  function offerWash(s){
+    const cut = byName[normName("Men's Cut")], wash = byName[normName("Men's Cut + Wash")];
+    if(!cut || !wash || s.vid !== cut.vid || cart[wash.vid]) return;
+    const box = document.getElementById('upg'), scrim = document.getElementById('upgScrim');
+    const back = document.activeElement;
+    function close(){
+      box.classList.remove('show'); scrim.classList.remove('show'); box.setAttribute('aria-hidden','true');
+      document.removeEventListener('keydown', onKey);
+      if(back && back.isConnected) back.focus({preventScroll:true});
+    }
+    function onKey(e){ if(e.key === 'Escape') close(); }
+    document.getElementById('upgYes').onclick = () => {
+      const n = (cart[cut.vid]||{qty:1}).qty; setQty(cut, 0); setQty(wash, n); close();
+      const p = rowByVid[wash.vid] && rowByVid[wash.vid].querySelector('.qty .plus'); if(p) p.focus({preventScroll:true});
+    };
+    document.getElementById('upgNo').onclick = close; scrim.onclick = close;
+    document.addEventListener('keydown', onKey);
+    box.setAttribute('aria-hidden','false'); box.classList.add('show'); scrim.classList.add('show');
+    setTimeout(() => document.getElementById('upgYes').focus({preventScroll:true}), 300);
   }
   buildMenu(SERVICES.hair,   'grid-hair');
   buildMenu(SERVICES.groom,  'grid-groom');
